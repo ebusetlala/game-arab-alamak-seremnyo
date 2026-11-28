@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Strict Validation Blueprint for LeaderboardEntry
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'avatarKey',
+          'coins',
+          'totalStars',
+          'badgeCount',
+          'score',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'avatarKey',
+          'coins',
+          'totalStars',
+          'badgeCount',
+          'score',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 40 &&
+        data.avatarKey is string &&
+        data.avatarKey.size() >= 3 &&
+        data.avatarKey.size() <= 12 &&
+        data.avatarKey in ['aisyah', 'kareem', 'shameem', 'fox'] &&
+        data.coins is int &&
+        data.coins >= 0 &&
+        data.coins <= 1000000 &&
+        data.totalStars is int &&
+        data.totalStars >= 0 &&
+        data.totalStars <= 9 &&
+        data.badgeCount is int &&
+        data.badgeCount >= 0 &&
+        data.badgeCount <= 6 &&
+        data.score is int &&
+        data.score >= 0 &&
+        data.score <= 2000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Strict Validation Blueprint for LearningEvent
+    function isValidLearningEvent(data) {
+      return data.keys().hasAll([
+          'userId',
+          'challengeId',
+          'levelId',
+          'challengeType',
+          'isCorrect',
+          'wordsCount',
+          'coinsEarned',
+          'arabicTerm',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'challengeId',
+          'levelId',
+          'challengeType',
+          'isCorrect',
+          'wordsCount',
+          'coinsEarned',
+          'arabicTerm',
+          'createdAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.challengeId is string &&
+        data.challengeId.size() >= 1 &&
+        data.challengeId.size() <= 32 &&
+        data.challengeId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.levelId is int &&
+        data.levelId >= 1 &&
+        data.levelId <= 3 &&
+        data.challengeType is string &&
+        data.challengeType.size() >= 1 &&
+        data.challengeType.size() <= 32 &&
+        data.challengeType in ['lantern_vocab', 'scroll_arrange', 'dialogue_choice'] &&
+        data.isCorrect is bool &&
+        data.wordsCount is int &&
+        data.wordsCount >= 0 &&
+        data.wordsCount <= 10 &&
+        data.coinsEarned is int &&
+        data.coinsEarned >= 0 &&
+        data.coinsEarned <= 200 &&
+        data.arabicTerm is string &&
+        data.arabicTerm.size() >= 1 &&
+        data.arabicTerm.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    // Public Global Leaderboard (Zero PII, Owner-Write Only)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().score >= 0;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'avatarKey',
+          'coins',
+          'totalStars',
+          'badgeCount',
+          'score',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Personal Learning Events Log (Owner-Only Read/Create/Delete, Immutable Entries)
+    match /learning_events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidLearningEvent(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() && isValidId(eventId) && existing().userId == request.auth.uid;
+    }
+  }
+}

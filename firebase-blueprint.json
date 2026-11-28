@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Skor publik dan pencapaian penjelajah untuk papan peringkat global Rahasia Malam tanpa data PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemain terautentikasi dari Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan penjelajah di papan peringkat.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarKey": {
+          "type": "string",
+          "description": "Karakter avatar pilihan pemain.",
+          "enum": ["aisyah", "kareem", "shameem", "fox"]
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Total koin yang berhasil dikumpulkan pemain."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Total bintang yang diraih dari seluruh dunia (0-9)."
+        },
+        "badgeCount": {
+          "type": "integer",
+          "description": "Jumlah badge penghargaan yang telah dibuka (0-6)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Skor gabungan penjelajah untuk pengurutan peringkat global."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan pertama skor pemain (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan skor terakhir pemain (server timestamp)."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "avatarKey",
+        "coins",
+        "totalStars",
+        "badgeCount",
+        "score",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearningEvent": {
+      "title": "LearningEvent",
+      "description": "Catatan riwayat belajar pemain (jawaban benar/salah, kosakata Arab dikuasai, koin) untuk visualisasi statistik progres tanpa PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemain terautentikasi pemilik catatan belajar.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "challengeId": {
+          "type": "string",
+          "description": "ID tantangan yang diselesaikan atau dicoba (mis. l1-q1).",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "integer",
+          "description": "Nomor dunia level (1-3)."
+        },
+        "challengeType": {
+          "type": "string",
+          "description": "Jenis misi belajar bahasa Arab.",
+          "enum": ["lantern_vocab", "scroll_arrange", "dialogue_choice"]
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Apakah percobaan ini benar atau masih perlu latihan."
+        },
+        "wordsCount": {
+          "type": "integer",
+          "description": "Jumlah kata/frasa Arab yang dikuasai dari misi ini (0-10)."
+        },
+        "coinsEarned": {
+          "type": "integer",
+          "description": "Koin edukasi yang diperoleh pada peristiwa ini (0-200)."
+        },
+        "arabicTerm": {
+          "type": "string",
+          "description": "Kata atau kalimat Arab berharakat yang dipelajari.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan peristiwa belajar (server timestamp)."
+        }
+      },
+      "required": [
+        "userId",
+        "challengeId",
+        "levelId",
+        "challengeType",
+        "isCorrect",
+        "wordsCount",
+        "coinsEarned",
+        "arabicTerm",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Koleksi publik papan peringkat global. Setiap dokumen dimiliki oleh satu pengguna terverifikasi dengan ID dokumen sama dengan UID-nya."
+    },
+    "/learning_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/LearningEvent"
+      },
+      "description": "Koleksi riwayat peristiwa belajar pribadi tiap pemain untuk grafik statistik progres di BadgesView."
+    }
+  }
+}

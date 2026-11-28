@@ -1,0 +1,8 @@
+{
+  "name": "Rahasia Malam: Petualangan Bahasa Arab",
+  "description": "Game edukasi bahasa Arab bergenre petualangan misteri fantasi 3D bersama Aisyah, Kareem, Shameem, dan Rubah Magis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
